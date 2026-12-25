@@ -47,7 +47,7 @@ def add_device(app, ieee, nwk):
     nwk = types.NWK.convert(nwk)
 
     device = app.add_device(ieee, nwk)
-    device.node_desc = NodeDescriptor
+    device.node_desc = NodeDescriptor()
 
     endpoint = device.add_endpoint(0x1)
     endpoint.profile_id = 260

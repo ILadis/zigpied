@@ -17,9 +17,6 @@ class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
             'device': { 'path': '/dev/ttyUSB0' },
         })
 
-        endpoint, self.address = add_device(self.controller, '01:02:03:04:05:06:07:08', 'ABCD')
-        endpoint.add_input_cluster(0x0402) # temperature measurement
-
         observer = zigpied.Observer(self.repository)
         observer.observe(self.controller)
 
@@ -30,6 +27,9 @@ class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_observing_measured_value_packet(self):
         # arrange
+        endpoint, address = add_device(self.controller, '01:02:03:04:05:06:07:08', 'ABCD')
+        endpoint.add_input_cluster(0x0402) # temperature measurement
+
         data = b'\x10\x00\x0A\x00\x00\x29\xBE\x0A'
         #          ^ frame control (global command, direction: server to client)
         #              ^ sequence number
@@ -38,15 +38,17 @@ class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
         #                              ^ attr value (data type + value)
 
         packet = types.ZigbeePacket(
-            src=self.address, src_ep=0x1,
-            dst=self.address, dst_ep=0x1,
+            src=address, src_ep=0x1,
+            dst=address, dst_ep=0x1,
             tsn=self.controller.get_sequence(),
             profile_id=260,
             cluster_id=0x0402,
             data=types.SerializableBytes(data))
 
         # act
+        self.controller.device_initialized(endpoint.device)
         self.controller.packet_received(packet)
+
         log = self.repository.query().fetchone()
 
         # assert
@@ -54,6 +56,31 @@ class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual('temperature.measured_value', str(log.metric))
         self.assertEqual(2750, int(log.value))
 
+    async def test_observing_unknown_cluster_attribute_packet(self):
+        # arrange
+        endpoint, address = add_device(self.controller, '01:02:03:04:05:06:07:08', 'ABCD')
+        endpoint.add_input_cluster(0x1234)
+
+        data = b'\x10\x00\x0A\x34\x12\x29\xBE\x0A'
+
+        packet = types.ZigbeePacket(
+            src=address, src_ep=0x1,
+            dst=address, dst_ep=0x1,
+            tsn=self.controller.get_sequence(),
+            profile_id=260,
+            cluster_id=0x1234,
+            data=types.SerializableBytes(data))
+
+        # act
+        self.controller.device_initialized(endpoint.device)
+        self.controller.packet_received(packet)
+
+        log = self.repository.query().fetchone()
+
+        # assert
+        self.assertEqual('01:02:03:04:05:06:07:08', str(log.address))
+        self.assertEqual('unknown.unknown', str(log.metric))
+        self.assertEqual(2750, int(log.value))
 
 if __name__ == '__main__':
     unittest.main()
