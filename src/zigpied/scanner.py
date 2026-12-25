@@ -11,9 +11,9 @@ class Scanner:
         self.scanner = None
 
     def register(self, handler, *context):
-        def callback(device, adv_data):
+        def callback(device, advertising):
             try:
-                handler(device, adv_data, *context)
+                handler(device, advertising, *context)
             except Exception as exception:
                 self.logger.error(exception, exc_info=True)
 
@@ -28,10 +28,14 @@ class Scanner:
                 handler(device, advertising)
 
         scanner = BleakScanner(discovered)
-        await scanner.start()
 
-        self.scanner = scanner
-        return True
+        try:
+            await scanner.start()
+            self.scanner = scanner
+        except Exception as exception:
+            self.logger.error(exception, exc_info=True)
+
+        return self.scanner is not None
 
     async def stop(self):
         if self.scanner is None:
