@@ -48,6 +48,7 @@ async def main():
     await scanner.stop()
     await server.stop()
     await controller.shutdown()
+    repository.close()
 
 if __name__ == '__main__':
     run()

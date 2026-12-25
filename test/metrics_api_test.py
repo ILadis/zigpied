@@ -19,6 +19,7 @@ class MetricsApiTest(unittest.IsolatedAsyncioTestCase):
 
     async def asyncTearDown(self):
         await self.server.stop()
+        self.repository.close()
 
     async def test_querying_one_metric(self):
         # arrange

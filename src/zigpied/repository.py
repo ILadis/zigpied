@@ -61,3 +61,6 @@ class Repository:
 
         cursor = self.db.cursor()
         return cursor.execute(statement, parameters)
+
+    def close(self):
+        self.db.close()
