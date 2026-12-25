@@ -10,14 +10,16 @@ class Server:
         self.app = web.Application()
         self.runner = None
 
-    def register(self, method, path, handler, *context, stream=False):
+    def register(self, method, path, handler, *context, stream=False, websocket=False):
         async def exchange(request):
-            response = web.StreamResponse() if stream else web.Response()
+            response = web.WebSocketResponse() if websocket else web.StreamResponse() if stream else web.Response()
 
             try:
                 await handler(request, response, *context)
             except Exception as exception:
-                if not stream or not response.prepared:
+                if websocket and response.prepared:
+                    await response.close(code=1011)
+                elif not stream or not response.prepared:
                     response.set_status(500)
                 self.logger.error(exception, exc_info=True)
 

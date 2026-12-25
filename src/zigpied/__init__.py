@@ -33,3 +33,7 @@ def Scanner():
 def Server():
     from .server import Server
     return Server()
+
+def Console(**context):
+    from .repl import Console
+    return Console(context)

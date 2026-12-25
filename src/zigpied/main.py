@@ -6,7 +6,7 @@ import asyncio
 import zigpied
 
 from zigpied.devices import Sinocare
-from zigpied.handlers import permit_join, list_devices, query_metrics, stop
+from zigpied.handlers import permit_join, list_devices, query_metrics, repl_console, stop
 
 def run():
     asyncio.run(main())
@@ -26,6 +26,7 @@ async def main():
 
     event = asyncio.Event()
 
+    console = zigpied.Console(controller=controller)
     scanner = zigpied.Scanner()
 
     scale = Sinocare('cf:e5:25:24:19:1b', repository)
@@ -35,6 +36,7 @@ async def main():
     server.register('POST', '/permit-join', permit_join, controller)
     server.register('GET',  '/devices', list_devices, controller)
     server.register('GET',  '/metrics', query_metrics, repository, stream=True)
+    server.register('GET',  '/console', repl_console, console, websocket=True)
     server.register('POST', '/stop', stop, event)
 
     await server.start(host='127.0.0.1', port=8089)

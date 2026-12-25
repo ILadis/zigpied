@@ -1,4 +1,17 @@
 
+async def repl_console(request, websocket, console):
+    await websocket.prepare(request)
+
+    async for message in websocket:
+        if message.type == 0x001: # text
+            result = console.run(message.data)
+            if len(result) > 0:
+                await websocket.send_str(result)
+        elif message.type >= 0x100: # error or closing/closed
+            error = websocket.exception()
+            if error is not None: raise error
+            else: break
+
 async def permit_join(request, response, controller):
     await controller.permit(60)
     response.set_status(200)
