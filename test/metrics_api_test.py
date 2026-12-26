@@ -1,5 +1,6 @@
 
-import zigpied
+import zigpied.web
+import zigpied.metrics
 
 import unittest
 import json
@@ -9,11 +10,11 @@ from utils import fetch
 class MetricsApiTest(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
-        self.server = zigpied.Server()
-        self.repository = zigpied.Repository(':memory:')
+        self.server = zigpied.web.Server()
+        self.repository = zigpied.metrics.Repository(':memory:')
 
-        from zigpied.handlers import query_metrics
-        self.server.register('GET', '/metrics', query_metrics, self.repository)
+        handlers = zigpied.web.Handlers()
+        self.server.register('GET', '/metrics', handlers.query_metrics, self.repository)
 
         await self.server.start('localhost', 8080)
 

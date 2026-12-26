@@ -38,6 +38,19 @@ def noop_controller(config):
  
     return app
 
+def noop_discoverer(discoveries):
+    from types import SimpleNamespace
+
+    def discovery(callback):
+        async def start():
+            for address, data in discoveries:
+                device = SimpleNamespace(address=address)
+                advertising = SimpleNamespace(manufacturer_data=data)
+                callback(device, advertising)
+        return SimpleNamespace(start=start)
+
+    return discovery
+
 def add_device(app, ieee, nwk):
     import zigpy.types as types
     from zigpy.zdo.types import NodeDescriptor

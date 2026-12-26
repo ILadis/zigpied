@@ -1,5 +1,6 @@
 
 import zigpied
+import zigpied.metrics
 import zigpy.types as types
 
 import unittest
@@ -10,14 +11,14 @@ from utils import noop_controller, add_device
 class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
-        self.repository = zigpied.Repository(':memory:')
+        self.repository = zigpied.metrics.Repository(':memory:')
 
         self.controller = noop_controller({
             'database_path': ':memory:',
             'device': { 'path': '/dev/ttyUSB0' },
         })
 
-        observer = zigpied.Observer(self.repository)
+        observer = zigpied.metrics.Observer(self.repository)
         observer.observe(self.controller)
 
         await self.controller.initialize(auto_form=False)
@@ -53,6 +54,7 @@ class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
         log = self.repository.query().fetchone()
 
         # assert
+        self.assertIsNotNone(log)
         self.assertEqual('01:02:03:04:05:06:07:08', str(log.address))
         self.assertEqual('temperature.measured_value', str(log.metric))
         self.assertEqual(2750, int(log.value))
@@ -81,6 +83,7 @@ class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
         log = self.repository.query().fetchone()
 
         # assert
+        self.assertIsNotNone(log)
         self.assertEqual('01:02:03:04:05:06:07:08', str(log.address))
         self.assertEqual('carbon_dioxide_concentration.measured_value', str(log.metric))
         self.assertEqual(21.5, float(log.value))
@@ -107,6 +110,7 @@ class ControllerObserverTest(unittest.IsolatedAsyncioTestCase):
         log = self.repository.query().fetchone()
 
         # assert
+        self.assertIsNotNone(log)
         self.assertEqual('01:02:03:04:05:06:07:08', str(log.address))
         self.assertEqual('unknown.unknown', str(log.metric))
         self.assertEqual(2750, int(log.value))
