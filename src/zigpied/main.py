@@ -8,6 +8,9 @@ import zigpied.devices
 import zigpied.metrics
 import zigpied.web
 
+def run():
+    asyncio.run(main())
+
 async def main():
     logging.basicConfig(level=logging.INFO, stream=sys.stdout, format='%(asctime)s [%(levelname)9s] --- %(name)s: %(message)s')
 
@@ -58,4 +61,4 @@ async def main():
     repository.close()
 
 if __name__ == '__main__':
-    asyncio.run(main())
+    run()
