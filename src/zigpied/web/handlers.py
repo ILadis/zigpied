@@ -34,6 +34,100 @@ async def list_devices(request, response, controller):
     response.content_type = 'application/json'
     response.text = dumps(devices)
 
+async def device_inputs(request, response, controller):
+    from json import dumps
+    from zigpy.types import EUI64
+
+    try:
+        ieee = EUI64.convert(request.match_info['ieee'])
+        device = controller.get_device(ieee=ieee)
+    except:
+        response.set_status(404)
+        return
+
+    inputs = []
+    for endpoint_id, endpoint in getattr(device, 'endpoints', {}).items():
+        for cluster_id, cluster in getattr(endpoint, 'in_clusters', {}).items():
+            attributes = []
+            missing = object()
+
+            for attribute in cluster.AttributeDefs:
+                value = cluster.get(attribute.name, missing)
+                if value is not missing:
+                    attributes.append({
+                        'name': cluster.ep_attribute + '.' + attribute.name,
+                        'value': value,
+                    })
+
+            inputs.append({
+                'endpoint': int(endpoint_id),
+                'cluster': int(cluster_id),
+                'attributes': attributes,
+            })
+
+    response.set_status(200)
+    response.content_type = 'application/json'
+    response.text = dumps(inputs)
+
+async def device_bindings(request, response, controller):
+    from json import dumps
+    from zigpy.zdo.types import Status
+    from zigpy.types import EUI64
+
+    try:
+        ieee = EUI64.convert(request.match_info['ieee'])
+        device = controller.get_device(ieee=ieee)
+    except:
+        response.set_status(404)
+        return
+
+    index = 0
+    bindings = []
+
+    while True:
+        status, total, offset, page = await device.zdo.Mgmt_Bind_req(index)
+        if status != Status.SUCCESS:
+            response.set_status(500)
+            return
+
+        next_index = int(offset) + len(page)
+        bindings.extend(page)
+
+        if next_index >= int(total):
+            break # request read last page
+        if next_index <= index:
+            break # request made no progress
+
+        index = next_index
+
+    result = []
+    for binding in bindings:
+        cluster = binding.ClusterId
+        source = binding.SrcEndpoint
+        destination = binding.DstAddress
+
+        if destination.addrmode == 0x03: target = {
+            'type': 'endpoint',
+            'address': str(destination.ieee),
+            'endpoint': int(destination.endpoint),
+        }
+        else: target = {
+            'type': 'group',
+            'address': int(destination.nwk),
+        }
+
+        result.append({
+            'source': {
+                'endpoint': int(source),
+                'cluster': int(cluster),
+            },
+            'target': target,
+        })
+
+    response.set_status(200)
+    response.content_type = 'application/json'
+    response.text = dumps(result)
+
 async def query_metrics(request, response, repository):
     from json import dumps
     from datetime import datetime
@@ -75,6 +169,6 @@ async def query_metrics(request, response, repository):
     await response.write(b']')
     await response.write_eof()
 
-async def stop(request, response, event):
+async def stop_signal(request, response, event):
     event.set()
     response.set_status(200)

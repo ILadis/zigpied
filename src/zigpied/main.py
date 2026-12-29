@@ -38,9 +38,11 @@ async def main():
     server = zigpied.web.Server()
     server.register('POST', '/permit-join', handlers.permit_join, controller)
     server.register('GET',  '/devices', handlers.list_devices, controller)
+    server.register('GET',  '/devices/{ieee}/inputs', handlers.device_inputs, controller)
+    server.register('GET',  '/devices/{ieee}/bindings', handlers.device_bindings, controller)
     server.register('GET',  '/metrics', handlers.query_metrics, repository, stream=True)
     server.register('GET',  '/console', handlers.repl_console, console, websocket=True)
-    server.register('POST', '/stop', handlers.stop, event)
+    server.register('POST', '/stop', handlers.stop_signal, event)
 
     await server.start(host='127.0.0.1', port=8089)
     await scanner.start()
