@@ -42,7 +42,7 @@ async def main():
     server.register('POST', '/permit-join', handlers.permit_join, controller)
     server.register('GET',  '/devices', handlers.list_devices, controller)
     server.register('GET',  '/devices/{ieee}/inputs', handlers.device_inputs, controller)
-    server.register('GET',  '/devices/{ieee}/bindings', handlers.device_bindings, controller)
+    server.register('GET',  '/devices/{ieee}/outputs', handlers.device_outputs, controller)
     server.register('GET',  '/metrics', handlers.query_metrics, repository, stream=True)
     server.register('GET',  '/console', handlers.repl_console, console, websocket=True)
     server.register('POST', '/stop', handlers.stop_signal, event)

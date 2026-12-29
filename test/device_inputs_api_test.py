@@ -39,6 +39,7 @@ class DeviceInputsApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(1, inputs[0]['endpoint'])
         self.assertEqual(0x0402, inputs[0]['cluster'])
         self.assertEqual(1, len(inputs[0]['attributes']))
+        self.assertEqual(0, inputs[0]['attributes'][0]['id'])
         self.assertEqual('temperature.measured_value', inputs[0]['attributes'][0]['name'])
         self.assertEqual(2750, inputs[0]['attributes'][0]['value'])
 
